@@ -70,7 +70,7 @@ export default function Home() {
       <div
         ref={webcamContainerRef}
         className="fixed z-40 select-none cursor-grab active:cursor-grabbing"
-        style={{ left: 16, bottom: 16 }}
+        style={{ left: 8, bottom: 40 }}
         onPointerDown={(e) => {
           if ((e.target as HTMLElement).closest('button')) return;
           draggingWebcam.current = true;
@@ -86,7 +86,7 @@ export default function Home() {
         }}
         onPointerUp={() => { draggingWebcam.current = false; }}
       >
-        <div className={`rounded-lg overflow-hidden transition-all duration-300 ${webcamVisible ? 'w-40 h-30 sm:w-64 sm:h-48' : 'w-0 h-0'}`}>
+        <div className={`rounded-lg overflow-hidden transition-all duration-300 ${webcamVisible ? 'w-28 h-20 sm:w-64 sm:h-48' : 'w-0 h-0'}`}>
           <video
             ref={videoRef}
             className="w-full h-full object-cover pointer-events-none"
@@ -164,8 +164,8 @@ export default function Home() {
         </div>
       )}
 
-      {/* Instructions */}
-      <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 w-32 sm:w-44 bg-black/40 border border-white/5 rounded-lg p-2 sm:p-3 font-[GeistPixel] text-[9px] sm:text-[10px] text-zinc-600 leading-relaxed">
+      {/* Instructions — hidden on mobile */}
+      <div className="hidden sm:block fixed bottom-12 right-4 w-44 bg-black/40 border border-white/5 rounded-lg p-3 font-[GeistPixel] text-[10px] text-zinc-600 leading-relaxed">
         <div className="flex flex-col gap-1.5">
           <div><span className="text-zinc-400">Pinch</span> to grab a piece</div>
           <div><span className="text-zinc-400">Drag</span> to move it</div>
@@ -196,7 +196,7 @@ export default function Home() {
       )}
 
       {/* Footer */}
-      <div className="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3 sm:gap-5 text-zinc-600 text-[10px] sm:text-xs font-[GeistPixel]">
+      <div className="fixed bottom-1 sm:bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-5 text-zinc-600 text-[8px] sm:text-xs font-[GeistPixel]">
         <a href="https://x.com/estebansuarez" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
           @estebansuarez
         </a>
