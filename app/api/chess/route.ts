@@ -13,6 +13,8 @@ const ratelimit = new Ratelimit({
   prefix: 'air-chess',
 });
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
     // Rate limit by IP
