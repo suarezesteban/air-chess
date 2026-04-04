@@ -647,7 +647,7 @@ function Scene({ state, frameRef }: { state: InteractionState; frameRef: Mutable
 export default function ChessBoard3D({ state, frameRef }: { state: InteractionState; frameRef: MutableRefObject<FrameData> }) {
   return (
     <Canvas
-      shadows
+      shadows={{ type: THREE.PCFShadowMap }}
       camera={{ position: [0, 8.5, 7.5], fov: typeof window !== 'undefined' && window.innerWidth < 640 ? 80 : 55, near: 0.1, far: 100 }}
       className="w-full h-full"
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.9 }}
