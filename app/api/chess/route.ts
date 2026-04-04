@@ -20,15 +20,12 @@ export async function POST(req: Request) {
     // Rate limit by IP
     try {
       const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '127.0.0.1';
-      const { success, remaining } = await ratelimit.limit(ip);
+      const { success } = await ratelimit.limit(ip);
       if (!success) {
-        return Response.json(
-          { error: 'You used all your moves for today. Come back tomorrow!', remaining: 0 },
-          { status: 429 }
-        );
+        return Response.json({ error: 'rate_limited' }, { status: 429 });
       }
     } catch {
-      // Redis unavailable — allow request
+      return Response.json({ error: 'Service temporarily unavailable' }, { status: 503 });
     }
 
     const { fen, moveHistory } = await req.json();
