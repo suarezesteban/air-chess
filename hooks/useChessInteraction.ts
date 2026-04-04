@@ -38,7 +38,8 @@ export interface InteractionState {
   capturedByBlack: Piece[];
   moveLog: string[];
   lastMoveWasCapture: boolean;
-  moveCount: number; // increments on each move, used to trigger effects
+  moveCount: number;
+  rateLimited: boolean;
 }
 
 function toSquare(row: number, col: number): Square {
@@ -85,18 +86,19 @@ function getCapturedPieces(chess: Chess): { capturedByWhite: Piece[]; capturedBy
   return { capturedByWhite, capturedByBlack };
 }
 
-async function fetchAIMove(fen: string, moveHistory: string): Promise<string | null> {
+async function fetchAIMove(fen: string, moveHistory: string): Promise<{ move: string | null; rateLimited?: boolean }> {
   try {
     const res = await fetch('/api/chess', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fen, moveHistory }),
     });
-    if (!res.ok) return null;
+    if (res.status === 429) return { move: null, rateLimited: true };
+    if (!res.ok) return { move: null };
     const data = await res.json();
-    return data.move || null;
+    return { move: data.move || null };
   } catch {
-    return null;
+    return { move: null };
   }
 }
 
@@ -116,6 +118,7 @@ export function useChessInteraction() {
     moveLog: [],
     lastMoveWasCapture: false,
     moveCount: 0,
+    rateLimited: false,
   }));
 
   const frameRef = useRef<FrameData>({
@@ -169,8 +172,15 @@ export function useChessInteraction() {
 
     try {
       const chess = chessRef.current;
-      const uciMove = await fetchAIMove(chess.fen(), moveHistoryRef.current.join(' '));
+      const result = await fetchAIMove(chess.fen(), moveHistoryRef.current.join(' '));
 
+      if (result.rateLimited) {
+        setReactState(prev => ({ ...prev, thinking: false, rateLimited: true }));
+        aiPendingRef.current = false;
+        return;
+      }
+
+      const uciMove = result.move;
       if (uciMove && uciMove.length >= 4) {
         const from = uciMove.slice(0, 2) as Square;
         const to = uciMove.slice(2, 4) as Square;

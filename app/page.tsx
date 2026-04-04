@@ -185,6 +185,16 @@ export default function Home() {
         </div>
       </div>
 
+      {/* Rate limited modal */}
+      {state.rateLimited && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
+          <div className="text-center font-[GeistPixel] max-w-xs mx-4">
+            <div className="text-xl sm:text-2xl text-white tracking-widest mb-2">No more moves</div>
+            <div className="text-zinc-500 text-xs sm:text-sm tracking-wider mb-6">You used all your moves for today. Come back tomorrow!</div>
+          </div>
+        </div>
+      )}
+
       {/* Game over modal */}
       {state.gameOver && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
