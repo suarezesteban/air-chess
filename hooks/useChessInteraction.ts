@@ -162,6 +162,7 @@ export function useChessInteraction() {
       moveLog: chess.history(),
       lastMoveWasCapture: wasCapture,
       moveCount: moveCountRef.current,
+      rateLimited: false,
     });
   }, []);
 
