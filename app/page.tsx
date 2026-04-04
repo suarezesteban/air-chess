@@ -208,6 +208,10 @@ export default function Home() {
         <button onClick={resetGame} className="hover:text-white transition-colors cursor-pointer">
           New game
         </button>
+        <span className="text-zinc-800">|</span>
+        <a href="https://v0.app/templates/air-chess-f7Ir4nwiRLc" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+          Open in v0
+        </a>
       </div>
 
       {/* How It Works modal */}
