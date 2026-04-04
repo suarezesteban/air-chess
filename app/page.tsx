@@ -133,7 +133,7 @@ export default function Home() {
         {/* Title */}
         <div className="font-[GeistPixel] pointer-events-auto">
           <h1 className="text-xl sm:text-2xl text-white tracking-widest">AIR CHESS</h1>
-          <div className="text-[10px] sm:text-xs text-zinc-600 tracking-widest">vs Grok 4.20</div>
+          <div className="text-[10px] sm:text-xs text-zinc-600 tracking-widest">vs Grok 4.20 Beta</div>
         </div>
 
         {/* Turn indicator */}
@@ -233,7 +233,7 @@ export default function Home() {
               </div>
               <div>
                 <div className="text-zinc-200 text-xs tracking-widest mb-1">AI opponent</div>
-                <div>Grok 4.20 Reasoning via Vercel AI Gateway.</div>
+                <div>Grok 4.20 Reasoning Beta via Vercel AI Gateway.</div>
               </div>
               <div>
                 <div className="text-zinc-200 text-xs tracking-widest mb-1">Stack</div>
