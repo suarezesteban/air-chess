@@ -1,7 +1,26 @@
 import { generateText } from 'ai';
+import { Ratelimit } from '@upstash/ratelimit';
+import { Redis } from '@upstash/redis';
+
+const ratelimit = new Ratelimit({
+  redis: Redis.fromEnv(),
+  limiter: Ratelimit.slidingWindow(20, '1 m'), // 20 requests per minute per IP
+  prefix: 'air-chess',
+});
 
 export async function POST(req: Request) {
   try {
+    // Rate limit by IP
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? '127.0.0.1';
+    const { success, remaining } = await ratelimit.limit(ip);
+
+    if (!success) {
+      return Response.json(
+        { error: 'Too many requests. Please wait a moment.' },
+        { status: 429, headers: { 'X-RateLimit-Remaining': String(remaining) } }
+      );
+    }
+
     const { fen, moveHistory } = await req.json();
 
     const { text } = await generateText({
