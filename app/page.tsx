@@ -189,15 +189,18 @@ export default function Home() {
       {state.rateLimited && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85">
           <div className="text-center font-[GeistPixel] max-w-sm mx-4">
-            <div className="text-xl sm:text-2xl text-white tracking-widest mb-3">No more moves today</div>
+            <div className="text-xl sm:text-2xl text-white tracking-widest mb-3">You&apos;ve reached the limit</div>
+            <div className="text-zinc-400 text-xs sm:text-sm leading-relaxed mb-2">
+              You&apos;ve used all 40 moves available in this demo.
+            </div>
             <div className="text-zinc-500 text-xs sm:text-sm leading-relaxed mb-6">
-              This is a demo with 40 moves per day. Want to keep playing or build your own? Fork the template and add your own API key.
+              Want to keep playing? Fork this app on v0, add your own API key, and make it yours.
             </div>
             <a
               href="https://v0.app/templates/air-chess-f7Ir4nwiRLc"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block px-6 py-2 border border-white/20 text-zinc-300 text-sm tracking-widest hover:bg-white hover:text-black transition-all"
+              className="inline-block px-6 py-2.5 bg-white text-black text-sm tracking-widest hover:bg-zinc-200 transition-all"
             >
               Fork on v0
             </a>
