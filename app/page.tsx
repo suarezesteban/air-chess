@@ -1,65 +1,244 @@
-import Image from "next/image";
+'use client';
+
+import { useRef, useCallback, useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
+import { NormalizedLandmark } from '@mediapipe/tasks-vision';
+import HandTracker from '@/components/HandTracker';
+import { useChessInteraction } from '@/hooks/useChessInteraction';
+import { getCursorState } from '@/lib/gestures';
+import { CursorSmoother } from '@/lib/smoothing';
+import { BOARD_PX } from '@/lib/constants';
+
+const ChessBoard3D = dynamic(() => import('@/components/ChessBoard3D'), { ssr: false });
 
 export default function Home() {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const smootherRef = useRef(new CursorSmoother());
+  const { state, frameRef, update, resetGame } = useChessInteraction();
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [webcamVisible, setWebcamVisible] = useState(true);
+  const [showHowItWorks, setShowHowItWorks] = useState(false);
+  const webcamContainerRef = useRef<HTMLDivElement>(null);
+  const draggingWebcam = useRef(false);
+  const dragOffset = useRef({ x: 0, y: 0 });
+  const moveLogRef = useRef<HTMLDivElement>(null);
+
+  // Sound effects
+  const moveSoundRef = useRef<HTMLAudioElement | null>(null);
+  const captureSoundRef = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    moveSoundRef.current = new Audio('/sounds/piece-move.mp3');
+    captureSoundRef.current = new Audio('/sounds/piece-capture.mp3');
+  }, []);
+
+  // Play sound on move
+  const prevMoveCount = useRef(0);
+  useEffect(() => {
+    if (state.moveCount > prevMoveCount.current) {
+      const sound = state.lastMoveWasCapture ? captureSoundRef.current : moveSoundRef.current;
+      if (sound) { sound.currentTime = 0; sound.play().catch(() => {}); }
+      prevMoveCount.current = state.moveCount;
+    }
+  }, [state.moveCount, state.lastMoveWasCapture]);
+
+  // Auto-scroll move log
+  useEffect(() => {
+    moveLogRef.current?.scrollTo({ top: moveLogRef.current.scrollHeight, behavior: 'smooth' });
+  }, [state.moveLog.length]);
+
+  const handleResults = useCallback(
+    (landmarks: NormalizedLandmark[]) => {
+      const raw = getCursorState(landmarks, BOARD_PX, BOARD_PX, 0, 0);
+      const smoothed = smootherRef.current.update(raw);
+      update(smoothed);
+    },
+    [update]
+  );
+
+  const handleCameraError = useCallback((error: string) => {
+    setCameraError(error);
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="relative w-screen h-screen bg-black overflow-hidden">
+      {/* 3D Chess Board */}
+      <div className="absolute inset-0">
+        <ChessBoard3D state={state} frameRef={frameRef} />
+      </div>
+
+      {/* Webcam */}
+      <div
+        ref={webcamContainerRef}
+        className="fixed z-40 select-none cursor-grab active:cursor-grabbing"
+        style={{ left: 16, bottom: 16 }}
+        onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest('button')) return;
+          draggingWebcam.current = true;
+          const rect = e.currentTarget.getBoundingClientRect();
+          dragOffset.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (!draggingWebcam.current || !webcamContainerRef.current) return;
+          const el = webcamContainerRef.current;
+          el.style.left = `${Math.max(0, e.clientX - dragOffset.current.x)}px`;
+          el.style.bottom = `${Math.max(0, window.innerHeight - e.clientY - (el.offsetHeight - dragOffset.current.y))}px`;
+        }}
+        onPointerUp={() => { draggingWebcam.current = false; }}
+      >
+        <div className={`rounded-lg overflow-hidden transition-all duration-300 ${webcamVisible ? 'w-40 h-30 sm:w-64 sm:h-48' : 'w-0 h-0'}`}>
+          <video
+            ref={videoRef}
+            className="w-full h-full object-cover pointer-events-none"
+            style={{ transform: 'scaleX(-1)' }}
+            playsInline
+            muted
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <button
+          onClick={(e) => { e.stopPropagation(); setWebcamVisible(v => !v); }}
+          className={`flex items-center justify-center text-zinc-500 hover:text-white transition-colors cursor-pointer ${webcamVisible ? 'mt-1' : ''}`}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            {webcamVisible ? (
+              <>
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </>
+            ) : (
+              <>
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </>
+            )}
+          </svg>
+        </button>
+      </div>
+
+      <HandTracker onResults={handleResults} videoRef={videoRef} onError={handleCameraError} />
+
+      {/* Camera error */}
+      {cameraError && (
+        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/80">
+          <div className="text-center font-[GeistPixel] tracking-wider">
+            <div className="text-red-400 text-sm mb-2">Camera error</div>
+            <div className="text-zinc-400 text-xs max-w-xs">{cameraError}</div>
+          </div>
         </div>
-      </main>
+      )}
+
+      {/* Title */}
+      <div className="fixed top-3 left-3 sm:top-4 sm:left-4 font-[GeistPixel]">
+        <h1 className="text-lg sm:text-2xl text-white tracking-widest">AIR CHESS</h1>
+        <div className="text-[10px] sm:text-xs text-zinc-600 tracking-widest">vs Grok 4.20</div>
+      </div>
+
+      {/* Turn indicator */}
+      <div className="fixed top-3 sm:top-4 left-1/2 -translate-x-1/2 font-[GeistPixel] text-center">
+        {state.thinking ? (
+          <div className="text-yellow-400 text-sm sm:text-base tracking-widest animate-pulse">Grok is thinking...</div>
+        ) : (
+          <div className="text-zinc-300 text-sm sm:text-base tracking-widest">
+            {state.turn === 'white' ? '○' : '●'} {state.turn}&apos;s turn
+          </div>
+        )}
+        {state.isCheck && (
+          <div className="text-red-400 text-xs sm:text-sm tracking-widest mt-1">Check</div>
+        )}
+      </div>
+
+      {/* Move log */}
+      {state.moveLog.length > 0 && (
+        <div ref={moveLogRef} className="fixed top-3 right-3 sm:top-4 sm:right-4 w-32 sm:w-44 max-h-48 sm:max-h-64 overflow-y-auto bg-black/60 border border-white/10 rounded-lg p-2 sm:p-3 font-mono text-[10px] sm:text-xs">
+          <div className="text-zinc-500 text-[9px] sm:text-[10px] tracking-widest mb-1 sm:mb-2 font-[GeistPixel]">Moves</div>
+          <div className="flex flex-col gap-0.5">
+            {Array.from({ length: Math.ceil(state.moveLog.length / 2) }, (_, i) => (
+              <div key={i} className="flex gap-1 sm:gap-2">
+                <span className="text-zinc-600 w-4 sm:w-5 text-right">{i + 1}.</span>
+                <span className="text-zinc-300 w-10 sm:w-12">{state.moveLog[i * 2]}</span>
+                {state.moveLog[i * 2 + 1] && <span className="text-zinc-500 w-10 sm:w-12">{state.moveLog[i * 2 + 1]}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Instructions */}
+      <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 w-32 sm:w-44 bg-black/40 border border-white/5 rounded-lg p-2 sm:p-3 font-[GeistPixel] text-[9px] sm:text-[10px] text-zinc-600 leading-relaxed">
+        <div className="flex flex-col gap-1.5">
+          <div><span className="text-zinc-400">Pinch</span> to grab a piece</div>
+          <div><span className="text-zinc-400">Drag</span> to move it</div>
+          <div><span className="text-zinc-400">Release</span> to place</div>
+          <div><span className="text-zinc-400">Flick</span> in a direction to auto-place</div>
+          <div><span className="text-zinc-400">Drop on origin</span> to cancel</div>
+        </div>
+      </div>
+
+      {/* Game over modal */}
+      {state.gameOver && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
+          <div className="text-center font-[GeistPixel]">
+            <div className="text-2xl sm:text-3xl text-white tracking-widest mb-2">
+              {state.gameOver === 'checkmate' ? (state.turn === 'white' ? 'Grok wins' : 'You win!') : 'Draw'}
+            </div>
+            <div className="text-zinc-500 text-sm tracking-widest mb-6">
+              {state.gameOver === 'checkmate' ? 'Checkmate' : state.gameOver === 'stalemate' ? 'Stalemate' : 'Draw'}
+            </div>
+            <button
+              onClick={resetGame}
+              className="px-6 py-2 border border-white/20 text-zinc-300 text-sm tracking-widest hover:bg-white hover:text-black transition-all cursor-pointer"
+            >
+              New game
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Footer */}
+      <div className="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3 sm:gap-5 text-zinc-600 text-[10px] sm:text-xs font-[GeistPixel]">
+        <a href="https://x.com/estebansuarez" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+          @estebansuarez
+        </a>
+        <span className="text-zinc-800">|</span>
+        <button onClick={() => setShowHowItWorks(true)} className="hover:text-white transition-colors cursor-pointer">
+          How it works
+        </button>
+        <span className="text-zinc-800">|</span>
+        <button onClick={resetGame} className="hover:text-white transition-colors cursor-pointer">
+          New game
+        </button>
+      </div>
+
+      {/* How It Works modal */}
+      {showHowItWorks && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85" onClick={() => setShowHowItWorks(false)}>
+          <div className="bg-zinc-950 border border-white/10 rounded-xl p-6 sm:p-8 max-w-md mx-4 font-[GeistPixel]" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-start mb-6">
+              <h2 className="text-white text-base sm:text-lg tracking-wider">How it works</h2>
+              <button onClick={() => setShowHowItWorks(false)} className="text-zinc-500 hover:text-white text-lg cursor-pointer">&times;</button>
+            </div>
+            <div className="flex flex-col gap-4 text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              <div>
+                <div className="text-zinc-200 text-xs tracking-widest mb-1">Hand tracking</div>
+                <div>MediaPipe detects hand landmarks in real-time. Pinch to grab, drag, release to place.</div>
+              </div>
+              <div>
+                <div className="text-zinc-200 text-xs tracking-widest mb-1">3D board</div>
+                <div>Three.js + React Three Fiber. Models from <a href="https://github.com/Sushant-Coder-01/chess3d" target="_blank" rel="noopener noreferrer" className="text-zinc-300 underline underline-offset-2 hover:text-white">chess3d</a> by Sushant Coder.</div>
+              </div>
+              <div>
+                <div className="text-zinc-200 text-xs tracking-widest mb-1">AI opponent</div>
+                <div>Grok 4.1 Fast via Vercel AI Gateway.</div>
+              </div>
+              <div>
+                <div className="text-zinc-200 text-xs tracking-widest mb-1">Stack</div>
+                <div className="text-zinc-500">Next.js · React Three Fiber · MediaPipe · chess.js · Vercel AI SDK · Grok</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
