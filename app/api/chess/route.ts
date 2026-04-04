@@ -2,9 +2,14 @@ import { generateText } from 'ai';
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 
+const redis = new Redis({
+  url: process.env.KV_REST_API_URL!,
+  token: process.env.KV_REST_API_TOKEN!,
+});
+
 const ratelimit = new Ratelimit({
-  redis: Redis.fromEnv(),
-  limiter: Ratelimit.slidingWindow(20, '1 m'), // 20 requests per minute per IP
+  redis,
+  limiter: Ratelimit.slidingWindow(20, '1 m'),
   prefix: 'air-chess',
 });
 
