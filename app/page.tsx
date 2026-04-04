@@ -233,7 +233,7 @@ export default function Home() {
               </div>
               <div>
                 <div className="text-zinc-200 text-xs tracking-widest mb-1">AI opponent</div>
-                <div>Grok 4.1 Fast via Vercel AI Gateway.</div>
+                <div>Grok 4.20 Reasoning via Vercel AI Gateway.</div>
               </div>
               <div>
                 <div className="text-zinc-200 text-xs tracking-widest mb-1">Stack</div>
