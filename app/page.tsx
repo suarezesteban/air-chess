@@ -128,41 +128,51 @@ export default function Home() {
         </div>
       )}
 
-      {/* Title */}
-      <div className="fixed top-3 left-3 sm:top-4 sm:left-4 font-[GeistPixel]">
-        <h1 className="text-lg sm:text-2xl text-white tracking-widest">AIR CHESS</h1>
-        <div className="text-[10px] sm:text-xs text-zinc-600 tracking-widest">vs Grok 4.20</div>
-      </div>
+      {/* Top bar — title left, turn center, moves right — all aligned */}
+      <div className="fixed top-0 left-0 right-0 z-30 flex items-start justify-between px-3 pt-3 sm:px-4 sm:pt-4 pointer-events-none">
+        {/* Title */}
+        <div className="font-[GeistPixel] pointer-events-auto">
+          <h1 className="text-xl sm:text-2xl text-white tracking-widest">AIR CHESS</h1>
+          <div className="text-[10px] sm:text-xs text-zinc-600 tracking-widest">vs Grok 4.20</div>
+        </div>
 
-      {/* Turn indicator */}
-      <div className="fixed top-3 sm:top-4 left-1/2 -translate-x-1/2 font-[GeistPixel] text-center">
-        {state.thinking ? (
-          <div className="text-yellow-400 text-sm sm:text-base tracking-widest animate-pulse">Grok is thinking...</div>
-        ) : (
-          <div className="text-zinc-300 text-sm sm:text-base tracking-widest">
-            {state.turn === 'white' ? '○' : '●'} {state.turn}&apos;s turn
-          </div>
-        )}
-        {state.isCheck && (
-          <div className="text-red-400 text-xs sm:text-sm tracking-widest mt-1">Check</div>
-        )}
-      </div>
+        {/* Turn indicator */}
+        <div className="font-[GeistPixel] text-center pt-1">
+          {state.thinking ? (
+            <div className="text-yellow-400 text-sm sm:text-base tracking-widest animate-pulse">Grok is thinking...</div>
+          ) : (
+            <div className="text-zinc-300 text-sm sm:text-base tracking-widest">
+              {state.turn === 'white' ? '○' : '●'} {state.turn}&apos;s turn
+            </div>
+          )}
+          {state.isCheck && (
+            <div className="text-red-400 text-xs sm:text-sm tracking-widest mt-1">Check</div>
+          )}
+        </div>
 
-      {/* Move log */}
-      {state.moveLog.length > 0 && (
-        <div ref={moveLogRef} className="fixed top-3 right-3 sm:top-4 sm:right-4 w-32 sm:w-44 max-h-48 sm:max-h-64 overflow-y-auto bg-black/60 border border-white/10 rounded-lg p-2 sm:p-3 font-mono text-[10px] sm:text-xs">
-          <div className="text-zinc-500 text-[9px] sm:text-[10px] tracking-widest mb-1 sm:mb-2 font-[GeistPixel]">Moves</div>
-          <div className="flex flex-col gap-0.5">
-            {Array.from({ length: Math.ceil(state.moveLog.length / 2) }, (_, i) => (
-              <div key={i} className="flex gap-1 sm:gap-2">
-                <span className="text-zinc-600 w-4 sm:w-5 text-right">{i + 1}.</span>
-                <span className="text-zinc-300 w-10 sm:w-12">{state.moveLog[i * 2]}</span>
-                {state.moveLog[i * 2 + 1] && <span className="text-zinc-500 w-10 sm:w-12">{state.moveLog[i * 2 + 1]}</span>}
+        {/* Move log */}
+        <div className="pointer-events-auto">
+          <div className="w-28 sm:w-44">
+            {state.moveLog.length > 0 && (
+              <div ref={moveLogRef} className="max-h-40 sm:max-h-64 overflow-y-auto bg-black/60 border border-white/10 rounded-lg p-2 sm:p-3 font-mono text-[10px] sm:text-xs">
+                <div className="flex justify-between items-center mb-1 sm:mb-2">
+                  <span className="text-zinc-500 text-[9px] sm:text-[10px] tracking-widest font-[GeistPixel]">Moves</span>
+                  <button onClick={resetGame} className="text-zinc-600 hover:text-white text-[9px] sm:text-[10px] tracking-widest font-[GeistPixel] cursor-pointer transition-colors">New game</button>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  {Array.from({ length: Math.ceil(state.moveLog.length / 2) }, (_, i) => (
+                    <div key={i} className="flex gap-1 sm:gap-2">
+                      <span className="text-zinc-600 w-4 sm:w-5 text-right">{i + 1}.</span>
+                      <span className="text-zinc-300 w-10 sm:w-12">{state.moveLog[i * 2]}</span>
+                      {state.moveLog[i * 2 + 1] && <span className="text-zinc-500 w-10 sm:w-12">{state.moveLog[i * 2 + 1]}</span>}
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
+            )}
           </div>
         </div>
-      )}
+      </div>
 
       {/* Instructions — hidden on mobile */}
       <div className="hidden sm:block fixed bottom-12 right-4 w-44 bg-black/40 border border-white/5 rounded-lg p-3 font-[GeistPixel] text-[10px] text-zinc-600 leading-relaxed">
@@ -196,22 +206,12 @@ export default function Home() {
       )}
 
       {/* Footer */}
-      <div className="fixed bottom-1 sm:bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-5 text-zinc-600 text-[8px] sm:text-xs font-[GeistPixel]">
-        <a href="https://x.com/estebansuarez" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
-          @estebansuarez
-        </a>
+      <div className="fixed bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3 sm:gap-5 text-zinc-600 text-[10px] sm:text-xs font-[GeistPixel] whitespace-nowrap">
+        <a href="https://x.com/estebansuarez" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">@estebansuarez</a>
         <span className="text-zinc-800">|</span>
-        <button onClick={() => setShowHowItWorks(true)} className="hover:text-white transition-colors cursor-pointer">
-          How it works
-        </button>
+        <button onClick={() => setShowHowItWorks(true)} className="hover:text-white transition-colors cursor-pointer">How it works</button>
         <span className="text-zinc-800">|</span>
-        <button onClick={resetGame} className="hover:text-white transition-colors cursor-pointer">
-          New game
-        </button>
-        <span className="text-zinc-800">|</span>
-        <a href="https://v0.app/templates/air-chess-f7Ir4nwiRLc" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
-          Open in v0
-        </a>
+        <a href="https://v0.app/templates/air-chess-f7Ir4nwiRLc" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">Open in v0</a>
       </div>
 
       {/* How It Works modal */}

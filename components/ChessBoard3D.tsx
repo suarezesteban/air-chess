@@ -648,7 +648,7 @@ export default function ChessBoard3D({ state, frameRef }: { state: InteractionSt
   return (
     <Canvas
       shadows
-      camera={{ position: [0, 8.5, 7.5], fov: typeof window !== 'undefined' && window.innerWidth < 640 ? 70 : 55, near: 0.1, far: 100 }}
+      camera={{ position: [0, 8.5, 7.5], fov: typeof window !== 'undefined' && window.innerWidth < 640 ? 80 : 55, near: 0.1, far: 100 }}
       className="w-full h-full"
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.9 }}
     >
